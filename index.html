@@ -5,8 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Karanlık Koridor | CRVGAMES</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=8I_0zMBEofcgIISjBY2egfJPjfzGF_tAoFc_dnk2D2prgRDAA44HRMevHExIuGw7hkLbVz0zkw9fR_AQeTwYaFGLGfj-j_IMikIU7HUVf57PYQHSE82zF5bgHfx8Y49eEgckyBbzaaG4rN64TJvW6Y36NNMMdgNfCEA96H-mv8T9gbWipIfWsPtDKt_NQbhs7U1cH3BYXyNM8xKnAsr7QDdWDF9L4RAGX0nDhXt9kPtF7MPuOL3MLDVfwe6qscJrAoxLd6te8nLeFZLtJx3nBMOfMev2a2Hs9n_CqsAHuOEYEbZORWiVCDyVDsf425TSFwzDniWOfKOFp7KX8IpCAg" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -103,11 +104,11 @@
             overflow: hidden;
         }
         #scare-overlay canvas { width: 100%; height: 100%; display: block; }
-        #scare-overlay.scare-on canvas { animation: scareZoom 1.3s ease-out forwards, scareFlash 0.11s steps(2) infinite; }
-        @keyframes scareZoom { from { transform: scale(0.85); } to { transform: scale(1.3); } }
+        #scare-overlay.scare-on canvas { animation: scareLunge 1.3s cubic-bezier(.1,.9,.2,1) forwards, scareFlash 0.09s steps(2) infinite; }
+        @keyframes scareLunge { 0% { transform: scale(0.2); } 10% { transform: scale(1.25); } 100% { transform: scale(1.6); } }
         @keyframes scareFlash {
-            0% { filter: brightness(1) contrast(1.2); }
-            100% { filter: brightness(1.9) contrast(1.5) sepia(1) saturate(6) hue-rotate(-30deg); }
+            0% { filter: brightness(1) contrast(1.3) drop-shadow(8px 0 0 rgba(255,0,0,.6)) drop-shadow(-8px 0 0 rgba(0,255,255,.45)); }
+            100% { filter: brightness(2.1) contrast(1.6) sepia(1) saturate(7) hue-rotate(-35deg) invert(0.15); }
         }
     </style>
 </head>
@@ -134,6 +135,7 @@
                 <div class="bg-black/70 backdrop-blur-md border border-zinc-800 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-mono text-zinc-300 shadow-lg">
                     SÜRE: <span id="hud-timer" class="text-white font-semibold">00:00</span>
                 </div>
+                <button id="hud-fs-btn" class="game-btn bg-black/70 hover:bg-zinc-900 backdrop-blur-md border border-zinc-800 p-2.5 rounded-xl text-zinc-300 transition shadow-lg cursor-pointer" title="Tam Ekran">⛶</button>
                 <button id="hud-sound-btn" class="game-btn bg-black/70 hover:bg-zinc-900 backdrop-blur-md border border-zinc-800 p-2.5 rounded-xl text-zinc-300 transition shadow-lg cursor-pointer" title="Sesi Aç/Kapat">
                     <span id="hud-sound-icon">🔊</span>
                 </button>
@@ -277,7 +279,19 @@
                 </div>
             </div>
 
+            <div class="mb-5 p-4 rounded-2xl bg-black/60 border border-zinc-800 text-left">
+                <div class="text-xs font-bold tracking-widest text-red-400 uppercase mb-2">👥 Çok Oyunculu (Co-op)</div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <button id="mp-host" class="game-btn px-4 py-2 bg-red-900/70 hover:bg-red-800 border border-red-700 rounded-xl text-sm font-semibold cursor-pointer">Oda Kur</button>
+                    <span class="text-zinc-500 text-xs">veya</span>
+                    <input id="mp-code" maxlength="5" placeholder="KOD" class="w-24 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-sm uppercase text-center tracking-widest text-zinc-100" style="user-select:text;-webkit-user-select:text;touch-action:auto">
+                    <button id="mp-join" class="game-btn px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-xl text-sm font-semibold cursor-pointer">Katıl</button>
+                </div>
+                <div id="mp-status" class="text-xs text-zinc-400 mt-2">Tek başına oynamak için direkt "OYUNA BAŞLA"ya bas. Anahtarlar ve kapılar ortaktır.</div>
+            </div>
+
             <div class="flex justify-center">
+                <button id="menu-fs-btn" class="game-btn mr-3 px-4 py-4 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-2xl text-lg cursor-pointer" title="Tam Ekran">⛶ Tam Ekran</button>
                 <button id="start-btn" class="game-btn px-10 py-4 bg-gradient-to-r from-red-800 via-red-700 to-red-900 hover:from-red-700 hover:to-red-800 text-white font-bold tracking-wider rounded-2xl shadow-[0_0_25px_rgba(220,38,38,0.45)] transition cursor-pointer text-lg">
                     OYUNA BAŞLA
                 </button>
@@ -317,15 +331,40 @@
                     const AudioContext = window.AudioContext || window.webkitAudioContext;
                     this.ctx = new AudioContext();
                 }
-                if (this.ctx.state === 'suspended') this.ctx.resume();
-                if (!this.isDronePlaying) this.startAmbientDrone();
+                if (this.enabled) {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    if (!this.isDronePlaying) this.startAmbientDrone();
+                }
             }
             toggleSound() {
                 this.enabled = !this.enabled;
-                if (this.droneGain && this.ctx) {
-                    this.droneGain.gain.setTargetAtTime(this.enabled ? 0.08 : 0, this.ctx.currentTime, 0.2);
+                if (this.enabled && !this.ctx) {
+                    this.init();
                 }
-                this.setMusicLevel(this.musicLevel);
+                if (this.ctx) {
+                    if (this.enabled) {
+                        this.ctx.resume();
+                        if (!this.isDronePlaying) this.startAmbientDrone();
+                        if (this.droneGain) {
+                            this.droneGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                            this.droneGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                        }
+                        if (this.musicGain) {
+                            this.musicGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                            this.musicGain.gain.setValueAtTime(this.musicLevel, this.ctx.currentTime);
+                        }
+                    } else {
+                        if (this.droneGain) {
+                            this.droneGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                            this.droneGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                        }
+                        if (this.musicGain) {
+                            this.musicGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                            this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                        }
+                        this.ctx.suspend();
+                    }
+                }
                 return this.enabled;
             }
             startAmbientDrone() {
@@ -451,6 +490,9 @@
                 this.nextEventAt = now + 14;
                 this.motifPos = 0;
                 this.musicGain.gain.linearRampToValueAtTime(this.enabled ? this.musicLevel : 0, now + 4);
+                if (!this.enabled && this.ctx.state === 'running') {
+                    this.ctx.suspend();
+                }
                 this.musicTimer = setInterval(() => this.tickMusic(), 120);
             }
             tickMusic() {
@@ -831,55 +873,117 @@
                 osc.start(now);
                 osc.stop(now + 1.3);
             }
+            _dist(k) {
+                const ws = this.ctx.createWaveShaper(), n = 256, cv = new Float32Array(n);
+                for (let i = 0; i < n; i++) cv[i] = Math.tanh((i * 2 / n - 1) * k);
+                ws.curve = cv;
+                return ws;
+            }
+            playScareBuildup(dur) {
+                if (!this.enabled || !this.ctx) return;
+                const ctx = this.ctx, now = ctx.currentTime;
+                const o = ctx.createOscillator(), og = ctx.createGain(), lp = ctx.createBiquadFilter();
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(40, now);
+                o.frequency.exponentialRampToValueAtTime(230, now + dur);
+                lp.type = 'lowpass'; lp.frequency.value = 420;
+                og.gain.setValueAtTime(0.001, now);
+                og.gain.exponentialRampToValueAtTime(0.16, now + dur);
+                o.connect(lp); lp.connect(og); og.connect(ctx.destination);
+                o.start(now); o.stop(now + dur + 0.05);
+                let t = now + 0.1, gap = 0.75;
+                while (t < now + dur - 0.1) {
+                    [0, 0.17].forEach((off, j) => {
+                        const h = ctx.createOscillator(), hg = ctx.createGain();
+                        h.frequency.setValueAtTime(75, t + off);
+                        h.frequency.exponentialRampToValueAtTime(32, t + off + 0.14);
+                        hg.gain.setValueAtTime(j ? 0.45 : 0.7, t + off);
+                        hg.gain.exponentialRampToValueAtTime(0.001, t + off + 0.16);
+                        h.connect(hg); hg.connect(ctx.destination);
+                        h.start(t + off); h.stop(t + off + 0.18);
+                    });
+                    t += gap; gap = Math.max(0.3, gap - 0.09);
+                }
+                const nz = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+                nz.buffer = this.noiseBuf();
+                bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 4;
+                for (let k = 0; k < dur * 8; k++) ng.gain.setValueAtTime(Math.random() * 0.12 * (k / (dur * 8)), now + k * 0.125);
+                nz.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+                nz.start(now); nz.stop(now + Math.min(2, dur));
+            }
             playJumpScare() {
                 if (!this.enabled || !this.ctx) return;
-                const ctx = this.ctx;
-                const now = ctx.currentTime;
-
-                const len = Math.floor(ctx.sampleRate * 1.4);
-                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-                const data = buf.getChannelData(0);
-                for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
-                const noise = ctx.createBufferSource();
-                noise.buffer = buf;
-                const filt = ctx.createBiquadFilter();
-                filt.type = 'bandpass';
-                filt.Q.value = 0.8;
-                filt.frequency.setValueAtTime(1800, now);
-                filt.frequency.exponentialRampToValueAtTime(5200, now + 0.5);
-                const nGain = ctx.createGain();
-                nGain.gain.setValueAtTime(0.6, now);
-                nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
-                noise.connect(filt);
-                filt.connect(nGain);
-                nGain.connect(ctx.destination);
-                noise.start(now);
-
-                [880, 1174, 1568, 2093].forEach((freq, i) => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(freq, now);
-                    osc.frequency.linearRampToValueAtTime(freq * (i % 2 ? 1.35 : 0.8), now + 1.2);
-                    gain.gain.setValueAtTime(0.16, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 1.3);
+                const ctx = this.ctx, now = ctx.currentTime;
+                const master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+                master.gain.value = 0.95; comp.threshold.value = -8; comp.ratio.value = 12;
+                master.connect(comp); comp.connect(ctx.destination);
+                const ws = this._dist(6);
+                ws.connect(master);
+                const formant = ctx.createBiquadFilter(), sg = ctx.createGain();
+                formant.type = 'bandpass'; formant.Q.value = 3;
+                formant.frequency.setValueAtTime(900, now);
+                formant.frequency.linearRampToValueAtTime(2600, now + 0.35);
+                formant.frequency.linearRampToValueAtTime(1200, now + 1.6);
+                sg.gain.setValueAtTime(0.0001, now);
+                sg.gain.exponentialRampToValueAtTime(1.0, now + 0.04);
+                sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+                formant.connect(sg); sg.connect(ws);
+                const vib = ctx.createOscillator(), vg = ctx.createGain();
+                vib.frequency.value = 11; vg.gain.value = 45;
+                vib.connect(vg); vib.start(now); vib.stop(now + 1.9);
+                [0, 40, -55].forEach(det => {
+                    const o = ctx.createOscillator();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(520, now);
+                    o.frequency.exponentialRampToValueAtTime(1500, now + 0.3);
+                    o.frequency.exponentialRampToValueAtTime(700, now + 1.7);
+                    o.detune.value = det;
+                    vg.connect(o.frequency);
+                    o.connect(formant); o.start(now); o.stop(now + 1.9);
                 });
-
-                const thump = ctx.createOscillator();
-                const tGain = ctx.createGain();
-                thump.type = 'sine';
-                thump.frequency.setValueAtTime(90, now);
-                thump.frequency.exponentialRampToValueAtTime(28, now + 0.5);
-                tGain.gain.setValueAtTime(0.9, now);
-                tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-                thump.connect(tGain);
-                tGain.connect(ctx.destination);
-                thump.start(now);
-                thump.stop(now + 0.6);
+                const nz = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain();
+                nz.buffer = this.noiseBuf();
+                hp.type = 'highpass'; hp.frequency.value = 1200;
+                ng.gain.setValueAtTime(0.9, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+                nz.connect(hp); hp.connect(ng); ng.connect(master); nz.start(now); nz.stop(now + 1.2);
+                const mo = ctx.createOscillator(), mm = ctx.createOscillator(), mmg = ctx.createGain(), mog = ctx.createGain();
+                mo.type = 'square'; mo.frequency.value = 2350; mm.frequency.value = 83; mmg.gain.value = 900;
+                mm.connect(mmg); mmg.connect(mo.frequency);
+                mog.gain.setValueAtTime(0.28, now); mog.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                mo.connect(mog); mog.connect(master);
+                mo.start(now); mm.start(now); mo.stop(now + 1); mm.stop(now + 1);
+                const boom = ctx.createOscillator(), bg = ctx.createGain();
+                boom.frequency.setValueAtTime(85, now); boom.frequency.exponentialRampToValueAtTime(22, now + 0.8);
+                bg.gain.setValueAtTime(1.0, now); bg.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                boom.connect(bg); bg.connect(master); boom.start(now); boom.stop(now + 0.95);
+                [311, 330, 466].forEach(f => {
+                    const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+                    o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 1200;
+                    g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+                    o.connect(lp); lp.connect(g); g.connect(master); o.start(now); o.stop(now + 1.7);
+                });
+                const tin = ctx.createOscillator(), tg = ctx.createGain();
+                tin.frequency.value = 3200;
+                tg.gain.setValueAtTime(0.0001, now + 1.2);
+                tg.gain.exponentialRampToValueAtTime(0.05, now + 1.5);
+                tg.gain.exponentialRampToValueAtTime(0.0001, now + 5);
+                tin.connect(tg); tg.connect(ctx.destination); tin.start(now + 1.2); tin.stop(now + 5.1);
+            }
+            playAftershock() {
+                if (!this.enabled || !this.ctx) return;
+                const ctx = this.ctx, now = ctx.currentTime;
+                const boom = ctx.createOscillator(), bg = ctx.createGain();
+                boom.frequency.setValueAtTime(70, now); boom.frequency.exponentialRampToValueAtTime(25, now + 0.35);
+                bg.gain.setValueAtTime(0.9, now); bg.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                boom.connect(bg); bg.connect(ctx.destination); boom.start(now); boom.stop(now + 0.45);
+                const nz = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain();
+                nz.buffer = this.noiseBuf(); hp.type = 'highpass'; hp.frequency.value = 2000;
+                ng.gain.setValueAtTime(0.6, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                nz.connect(hp); hp.connect(ng); ng.connect(ctx.destination); nz.start(now); nz.stop(now + 0.32);
+                const o = ctx.createOscillator(), g = ctx.createGain(), ws = this._dist(8);
+                o.type = 'sawtooth'; o.frequency.setValueAtTime(1800, now); o.frequency.exponentialRampToValueAtTime(900, now + 0.3);
+                g.gain.setValueAtTime(0.4, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                o.connect(ws); ws.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.35);
             }
         }
 
@@ -1051,8 +1155,8 @@
             active: false,
             t: 0,
             count: 0,
-            maxCount: 5,
-            nextAt: 40,
+            maxCount: 9,
+            nextAt: 30,
             lastEnd: -999,
             pendingAt: null,
             keyDone: false,
@@ -1855,7 +1959,7 @@
 
             createCabinetWithDrawers(1.4, -12.5, 0, 1.6, 1.05, 0.65, 2, {
                 1: { type: 'battery' },
-                0: { type: 'note', title: 'Mahzen Notu', content: 'Aşağıdaki havuz yıllardır boşaltılmadı. Vana yuvası güney duvarında, ama vana kayıp. Ana çıkış anahtarı suyun altında...' }
+                0: { type: 'note', title: 'Mahzen Notu', content: 'Aşağıdaki havuz yıllardır boşaltılmadı. Vana yuvası güney duvarında, ama vana kayıp. Ana çıkış anahtarı suyun altında. Bu havuzdaki kişilerin çoğu bir kaza nedeniyle öldü' }
             });
             createStaticProp(3.2, -8.2, 0.3, 0.9, 0.9, 0.9, 0x3a2a1a, G);
             createStaticProp(3.3, -9.4, 0, 0.7, 0.6, 0.7, 0x35261a, G);
@@ -2139,6 +2243,8 @@
             document.getElementById('note-modal').classList.add('hidden');
         }
 
+      document.getElementById('close-note-btn').addEventListener('click', closeNoteModal);
+
         const raycaster = new THREE.Raycaster();
         raycaster.far = 2.8;
         let hoveredInteractable = null;
@@ -2225,7 +2331,7 @@
             updateObjective();
         }
 
-        function triggerInteraction() {
+        function triggerInteractionLocal() {
             if (!hoveredInteractable) return;
             const obj = hoveredInteractable;
             if (obj.type === 'door') {
@@ -2316,6 +2422,7 @@
 
             forward += -joystickVector.y;
             right += joystickVector.x;
+            if (jumpScare.active && jumpScare.t > 0.9) { forward = 0; right = 0; }
 
             const mag = Math.min(1, Math.hypot(forward, right));
             const isMoving = mag > 0.01;
@@ -2387,7 +2494,7 @@
                 else s.flick += (1 - s.flick) * 0.2;
                 s.light.intensity = s.baseIntensity * s.flick * s.fade;
             }
-            bulbMat.color.setHex(jumpScare.active && jumpScare.t < 2.7 ? 0x1a140c : 0xffcf8a);
+            bulbMat.color.setHex(jumpScare.active && jumpScare.t < (jumpScare.A || 2) + 2.4 ? 0x1a140c : 0xffcf8a);
 
             if (gameState.flashlightOn && gameState.battery > 0) {
                 gameState.battery = Math.max(0, gameState.battery - dt * 0.45);
@@ -2443,7 +2550,7 @@
             return g;
         }
 
-        function drawScareFace() {
+        function drawFaceBase() {
             const cv = document.getElementById('scare-canvas');
             const w = cv.width = window.innerWidth;
             const h = cv.height = window.innerHeight;
@@ -2549,89 +2656,149 @@
             c.fillRect(0, 0, w, h);
         }
 
-        function startJumpScare() {
-            if (jumpScare.active) return;
-            jumpScare.active = true;
-            jumpScare.t = 0;
-            jumpScare.faceDrawn = false;
-            jumpScare.screamed = false;
-            jumpScare.pendingAt = null;
-            jumpScare.count++;
-            if (!jumpScare.ghost) jumpScare.ghost = createScareGhost();
-            flashlight.visible = false;
-            audio.playSpookySting();
+        function drawScareFace(v) {
+            drawFaceBase();
+            const cv = document.getElementById('scare-canvas'), c = cv.getContext('2d');
+            const w = cv.width, h = cv.height, sz = Math.min(w, h);
+            const cx = w / 2, cy = h * 0.48, rx = sz * 0.36, ry = sz * 0.5;
+            if (v === 1) {
+                [-1, 1].forEach(s => {
+                    const ex = cx + s * rx * 0.42, ey = cy - ry * 0.14;
+                    c.fillStyle = '#e8e4d6';
+                    c.beginPath(); c.ellipse(ex, ey, rx * 0.26, ry * 0.12, s * 0.28, 0, 6.3); c.fill();
+                    c.strokeStyle = 'rgba(170,0,0,.75)'; c.lineWidth = 1.5;
+                    for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(ex + (Math.random() - 0.5) * rx * 0.5, ey + (Math.random() - 0.5) * ry * 0.18); c.lineTo(ex, ey); c.stroke(); }
+                    c.fillStyle = '#000'; c.beginPath(); c.arc(ex, ey, sz * 0.009, 0, 6.3); c.fill();
+                });
+                const my = cy + ry * 0.58, g = c.createLinearGradient(0, my - ry * 0.3, 0, my + ry * 0.5);
+                g.addColorStop(0, '#000'); g.addColorStop(1, '#3a0000');
+                c.fillStyle = g; c.beginPath(); c.ellipse(cx, my, rx * 0.5, ry * 0.42, 0, 0, 6.3); c.fill();
+                c.fillStyle = 'rgba(140,0,0,.9)';
+                for (let i = 0; i < 8; i++) c.fillRect(cx + (Math.random() - 0.5) * rx * 0.8, my + ry * 0.2, 3 + Math.random() * 5, ry * (0.2 + Math.random() * 0.4));
+            } else if (v === 2) {
+                const y0 = cy + ry * 0.2;
+                c.fillStyle = '#050000';
+                c.beginPath(); c.moveTo(cx - rx * 0.95, y0); c.quadraticCurveTo(cx, cy + ry * 0.95, cx + rx * 0.95, y0); c.quadraticCurveTo(cx, cy + ry * 0.45, cx - rx * 0.95, y0); c.fill();
+                c.fillStyle = '#e9e4cf';
+                for (let i = 0; i < 22; i++) {
+                    const t = (i + 0.5) / 22, x = cx - rx * 0.95 + t * rx * 1.9, tw = rx * 1.9 / 22 * 0.45;
+                    const yUp = y0 + 0.5 * ry * t * (1 - t), yLo = y0 + 1.5 * ry * t * (1 - t);
+                    c.beginPath(); c.moveTo(x - tw, yUp); c.lineTo(x + tw, yUp); c.lineTo(x, yUp + ry * 0.09); c.fill();
+                    c.beginPath(); c.moveTo(x - tw, yLo); c.lineTo(x + tw, yLo); c.lineTo(x, yLo - ry * 0.09); c.fill();
+                }
+                c.fillStyle = '#ff0000'; c.shadowColor = '#f00'; c.shadowBlur = 45;
+                [-1, 1].forEach(s => { c.beginPath(); c.arc(cx + s * rx * 0.42, cy - ry * 0.14, sz * 0.032, 0, 6.3); c.fill(); });
+                c.shadowBlur = 0;
+            }
+            const cp = jumpScare.faceCopy || (jumpScare.faceCopy = document.createElement('canvas'));
+            cp.width = w; cp.height = h; cp.getContext('2d').drawImage(cv, 0, 0);
         }
 
-        function maybeDrawerScare() {
+        function glitchFace() {
+            const cv = document.getElementById('scare-canvas'), c = cv.getContext('2d'), w = cv.width, h = cv.height, src = jumpScare.faceCopy;
+            if (!src) return;
+            c.drawImage(src, (Math.random() - 0.5) * w * 0.03, (Math.random() - 0.5) * h * 0.03);
+            for (let i = 0; i < 6; i++) { const y = Math.random() * h, hh = 6 + Math.random() * h * 0.08; c.drawImage(cv, 0, y, w, hh, (Math.random() - 0.5) * w * 0.12, y, w, hh); }
+            c.fillStyle = 'rgba(255,255,255,0.09)';
+            for (let i = 0; i < 80; i++) c.fillRect(Math.random() * w, Math.random() * h, Math.random() * 60 + 4, 2);
+            if (Math.random() < 0.3) { c.fillStyle = 'rgba(255,0,0,0.25)'; c.fillRect(0, 0, w, h); }
+        }
+
+        function showScareFace(v) {
+            const ov = document.getElementById('scare-overlay');
+            drawScareFace(v);
+            ov.style.display = 'block'; ov.style.opacity = '1';
+            ov.classList.remove('scare-on'); void ov.offsetWidth; ov.classList.add('scare-on');
+        }
+
+        const SCARE_TYPES = ['lunge', 'behind', 'strobe'];
+        function startJumpScare() {
+            const js = jumpScare;
+            if (js.active) return;
+            js.active = true; js.t = 0; js.faceDrawn = false; js.screamed = false; js.echoed = false; js.pendingAt = null; js.count++;
+            let ty;
+            do { ty = SCARE_TYPES[Math.floor(Math.random() * 3)]; } while (ty === js.type && Math.random() < 0.8);
+            js.type = ty;
+            js.A = ty === 'behind' ? 2.8 : ty === 'strobe' ? 2.1 : 1.7;
+            js.variant = Math.floor(Math.random() * 3);
+            js.yaw0 = player.yaw;
+            if (!js.ghost) js.ghost = createScareGhost();
+            flashlight.visible = false;
+            audio.playSpookySting();
+            audio.playScareBuildup(js.A);
+            netSend({ t: 'sc' });
+        }
+
+        function maybeDrawerScare(chance = 0.35) {
             const now = gameState.elapsedTime;
             if (jumpScare.active || jumpScare.pendingAt !== null || jumpScare.count >= jumpScare.maxCount) return;
-            if (now - jumpScare.lastEnd < 30) return;
-            if (Math.random() < 0.15) jumpScare.pendingAt = now + 0.7;
+            if (now - jumpScare.lastEnd < 15) return;
+            if (Math.random() < chance) jumpScare.pendingAt = now + 0.6;
         }
 
         function updateJumpScare(dt) {
-            const js = jumpScare;
-            const overlay = document.getElementById('scare-overlay');
-            const now = gameState.elapsedTime;
-
+            const js = jumpScare, ov = document.getElementById('scare-overlay'), now = gameState.elapsedTime;
             if (!js.active) {
                 camera.rotation.z = 0;
+                if (camera.fov !== 68) { camera.fov = 68; camera.updateProjectionMatrix(); }
                 if (js.count >= js.maxCount) return;
-                if (!js.keyDone && gameState.inventory.size >= 2) {
-                    js.keyDone = true;
-                    js.pendingAt = now + 3;
-                }
-                if (js.pendingAt !== null && now >= js.pendingAt) {
-                    startJumpScare();
-                } else if (now >= js.nextAt && now - js.lastEnd > 30) {
-                    js.nextAt = now + 75 + Math.random() * 45;
-                    startJumpScare();
-                }
+                if (!js.keyDone && gameState.inventory.size >= 2) { js.keyDone = true; js.pendingAt = now + 3; }
+                if (js.pendingAt !== null && now >= js.pendingAt) startJumpScare();
+                else if (now >= js.nextAt && now - js.lastEnd > 15) { js.nextAt = now + 40 + Math.random() * 30; startJumpScare(); }
                 return;
             }
-
             js.t += dt;
-            const t = js.t;
-            const ghost = js.ghost;
-
-            if (t < 0.9) {
-                for (const lamp of flickeringLights) lamp.light.intensity = 0;
-                flashlight.visible = false;
-            } else if (t < 1.4) {
-                for (const lamp of flickeringLights) lamp.light.intensity = 0;
-                const p = (t - 0.9) / 0.5;
-                const dist = 6 - 5.3 * p * p;
-                const dx = -Math.sin(player.yaw), dz = -Math.cos(player.yaw);
-                ghost.visible = true;
-                ghost.position.set(camera.position.x + dx * dist + (Math.random() - 0.5) * 0.05, player.feetY, camera.position.z + dz * dist);
-                ghost.lookAt(camera.position.x, player.feetY, camera.position.z);
-            } else if (t < 2.7) {
-                ghost.visible = false;
-                if (!js.screamed) {
-                    js.screamed = true;
-                    audio.playJumpScare();
+            const t = js.t, A = js.A, F = 1.7, g = js.ghost, cam = camera.position;
+            const lightsOut = () => { for (const l of flickeringLights) l.light.intensity = 0; flashlight.visible = false; };
+            const place = (dist, off, jit) => {
+                const a = js.yaw0 + off;
+                g.visible = true;
+                g.position.set(cam.x - Math.sin(a) * dist + (Math.random() - 0.5) * jit, player.feetY, cam.z - Math.cos(a) * dist + (Math.random() - 0.5) * jit);
+                g.lookAt(cam.x, player.feetY, cam.z);
+            };
+            const turn = (rate) => {
+                let d = Math.atan2(-(g.position.x - cam.x), -(g.position.z - cam.z)) - player.yaw;
+                d = Math.atan2(Math.sin(d), Math.cos(d));
+                player.yaw += d * Math.min(1, dt * rate);
+                player.pitch += (0.12 - player.pitch) * Math.min(1, dt * 3);
+            };
+            if (t < A) {
+                if (js.type === 'lunge') {
+                    lightsOut();
+                    if (t > 0.5 && ((t * 14) | 0) % 3 !== 0) { const p = (t - 0.5) / (A - 0.5); place(7 - 6.4 * p * p, 0, 0.12); turn(1 + 4 * p); } else g.visible = false;
+                } else if (js.type === 'behind') {
+                    lightsOut();
+                    if (t > 1.5) { const p = Math.min(1, (t - 1.5) / 0.5); place(1.1 - 0.35 * p, Math.PI, 0.02); turn(10); } else g.visible = false;
+                } else {
+                    if (((t * 8) | 0) % 2 === 0) { const k = Math.min(1, t / (A - 0.2)); place(6 - 5.4 * k, (Math.random() - 0.5) * 0.5, 0.05); turn(3); flashlight.visible = false; }
+                    else { lightsOut(); g.visible = false; }
                 }
-                if (!js.faceDrawn) {
-                    js.faceDrawn = true;
-                    drawScareFace();
-                    overlay.style.display = 'block';
-                    overlay.style.opacity = '1';
-                    overlay.classList.add('scare-on');
-                }
-                const k = (t - 1.4) / 1.3;
-                const amp = 0.06 * (1 - k);
-                camera.rotation.z = (Math.random() - 0.5) * amp * 2;
-                camera.rotation.x += (Math.random() - 0.5) * amp;
-                camera.position.x += (Math.random() - 0.5) * amp * 0.6;
-                camera.position.y += (Math.random() - 0.5) * amp * 0.6;
-                if (t > 2.4) overlay.style.opacity = String(Math.max(0, (2.7 - t) / 0.3));
+            } else if (t < A + F) {
+                g.visible = false; lightsOut();
+                const k = (t - A) / F;
+                if (!js.screamed) { js.screamed = true; audio.playJumpScare(); }
+                if (!js.faceDrawn) { js.faceDrawn = true; showScareFace(js.variant); }
+                js.gt = (js.gt || 0) - dt;
+                if (js.gt <= 0) { js.gt = 0.06; glitchFace(); }
+                const amp = 0.12 * (1 - k) + 0.01;
+                camera.rotation.z = (Math.random() - 0.5) * amp * 2.5;
+                camera.rotation.x += (Math.random() - 0.5) * amp * 1.5;
+                cam.x += (Math.random() - 0.5) * amp * 0.7;
+                cam.y += (Math.random() - 0.5) * amp * 0.7;
+                camera.fov = 68 - 26 * Math.max(0, 1 - (t - A) / 0.18) + 8 * Math.sin((t - A) * 40) * (1 - k);
+                camera.updateProjectionMatrix();
+                if (k > 0.85) ov.style.opacity = String(Math.max(0, (1 - k) / 0.15));
+            } else if (t < A + F + 1.0) {
+                ov.style.display = 'none'; ov.classList.remove('scare-on');
+                lightsOut(); camera.fov = 68; camera.updateProjectionMatrix(); camera.rotation.z = 0;
+            } else if (t < A + F + 1.3) {
+                lightsOut();
+                if (!js.echoed) { js.echoed = true; audio.playAftershock(); showScareFace((js.variant + 1) % 3); }
+                camera.rotation.z = (Math.random() - 0.5) * 0.08;
             } else {
-                js.active = false;
-                js.lastEnd = now;
-                ghost.visible = false;
-                overlay.style.display = 'none';
-                overlay.classList.remove('scare-on');
-                camera.rotation.z = 0;
+                js.active = false; js.lastEnd = now; g.visible = false;
+                ov.style.display = 'none'; ov.classList.remove('scare-on');
+                camera.rotation.z = 0; camera.fov = 68; camera.updateProjectionMatrix();
                 flashlight.visible = gameState.flashlightOn && gameState.battery > 0;
             }
         }
@@ -2664,9 +2831,10 @@
         });
 
         function handleSoundToggle() {
-            audio.init();
             const isOn = audio.toggleSound();
             document.getElementById('menu-sound-status').textContent = isOn ? 'Açık' : 'Kapalı';
+            document.getElementById('menu-sound-status').className = isOn ? 'text-emerald-400 text-xs' : 'text-red-400 text-xs';
+            document.getElementById('menu-sound-toggle').textContent = isOn ? '🔊' : '🔇';
             document.getElementById('hud-sound-icon').textContent = isOn ? '🔊' : '🔇';
         }
         document.getElementById('menu-sound-toggle').addEventListener('click', handleSoundToggle);
@@ -2677,6 +2845,231 @@
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
+
+        // ===== ÇOK OYUNCULU (PeerJS, oda kodlu co-op) =====
+        const net = { peer: null, host: false, conns: new Map(), remotes: new Map(), sendT: 0, connected: false, myId: '', name: 'Oyuncu ' + (10 + Math.floor(Math.random() * 90)) };
+        const netObjs = [];
+        function netIndexObjects() {
+            if (netObjs.length) return;
+            for (const m of interactables) { const o = m.userData.interactable; if (o && o._nid === undefined) { o._nid = netObjs.length; netObjs.push(o); } }
+        }
+        function objState(o) { return { i: o._nid, op: !!o.isOpen, un: !!o.isUnlocked, co: !!o.collected, ins: !!o.installed }; }
+        function netSend(m, except) {
+            if (!net.connected) return;
+            if (m.u === undefined) m.u = net.myId;
+            for (const [id, c] of net.conns) if (id !== except && c.open) c.send(m);
+        }
+        function mpStatus(txt, bad) {
+            const el = document.getElementById('mp-status');
+            el.textContent = txt; el.className = 'text-xs mt-2 ' + (bad ? 'text-red-400' : 'text-emerald-400');
+        }
+        function triggerInteraction() {
+            const o = hoveredInteractable;
+            const before = o ? objState(o) : null;
+            triggerInteractionLocal();
+            if (!o) return;
+            if (o.type === 'door' && o.isOpen && !before.op) maybeDrawerScare(0.18);
+            if (net.connected && o._nid !== undefined) {
+                const after = objState(o);
+                if (JSON.stringify(before) !== JSON.stringify(after)) netSend(Object.assign({ t: 's' }, after));
+            }
+        }
+        function applyRemoteState(m, silent) {
+            const o = netObjs[m.i];
+            if (!o) return;
+            if (o.type === 'door') {
+                if (m.un && !o.isUnlocked) { o.isUnlocked = true; if (o.isExit) { triggerVictory(); return; } }
+                if (m.op !== o.isOpen) { o.isOpen = m.op; o.targetAngle = m.op ? Math.PI * 0.48 : 0; o.collider.active = !m.op; if (!silent) audio.playDoorCreak(); }
+            } else if (o.type === 'drawer') {
+                if (m.op !== o.isOpen) { o.isOpen = m.op; o.targetZ = m.op ? 0.32 : 0; if (!silent) audio.playDrawerSlide(); }
+            } else if (o.type === 'key' || o.type === 'valve') {
+                if (m.co && !o.collected) {
+                    o.collected = true; o.meshGroup.visible = false;
+                    if (o.onCollect) o.onCollect();
+                    gameState.inventory.add(o.keyId); updateInventoryUI();
+                    if (!silent) showFeedback('Takım arkadaşın aldı: ' + o.name, 'text-amber-300 border-amber-600');
+                }
+            } else if (o.type === 'battery') {
+                if (m.co && !o.collected) { o.collected = true; o.meshGroup.visible = false; }
+            } else if (o.type === 'valveSocket') {
+                if (m.ins && !o.installed) { gameState.inventory.delete('pool_valve'); updateInventoryUI(); o.installed = true; installValveWheel(o); startDrain(); }
+            }
+        }
+        function makeRemote(id, name) {
+            let hs = 0; for (const ch of id) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0;
+            const M = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+            const skin = M([0xf1c9a5, 0xd9a47c, 0xb9825a, 0x8a5a3c, 0xe8b894][hs % 5], 0.6);
+            const shirt = M([0x7a1f1f, 0x2b4a6b, 0x2f5d3a, 0x5a4a2a, 0x4a2f5d][(hs >> 3) % 5]);
+            const hair = M([0x16110d, 0x3a2412, 0x6b4a22, 0x0c0c0c, 0x7a7a7a][(hs >> 6) % 5], 0.9);
+            const iris = M([0x3b6b8a, 0x4a3220, 0x3a5a3a][(hs >> 9) % 3], 0.3);
+            const pants = M(0x1b1e26, 0.9), shoe = M(0x0d0d0d, 0.5), dark = M(0x0a0605), white = M(0xf2f2ee, 0.3), lip = M(0x9c4a4a, 0.5);
+            const S = r => new THREE.SphereGeometry(r, 14, 12), C = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+            const mk = (geo, mat, x, y, z, par, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
+            const grp = (x, y, z, par) => { const q = new THREE.Group(); q.position.set(x, y, z); par.add(q); return q; };
+            const g = new THREE.Group(), rig = grp(0, 0, 0, g), torso = grp(0, 0.92, 0, rig);
+            mk(C(0.21, 0.17, 0.55), shirt, 0, 0.3, 0, torso, 1, 1, 0.62);
+            mk(C(0.17, 0.17, 0.2), pants, 0, 0.03, 0, torso, 1, 1, 0.65);
+            mk(C(0.055, 0.065, 0.1), skin, 0, 0.62, 0, torso);
+            const head = grp(0, 0.74, 0, torso);
+            mk(S(0.115), skin, 0, 0, 0, head, 0.95, 1.2, 1.05);
+            mk(S(0.045), skin, 0, -0.09, -0.045, head, 1.1, 0.8, 1);
+            mk(new THREE.SphereGeometry(0.122, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, 0, 0.025, 0.012, head, 1, 1.2, 1.08);
+            mk(S(0.1), hair, 0, -0.01, 0.05, head, 1, 1.1, 0.9);
+            [-1, 1].forEach(s => {
+                mk(S(0.02), white, s * 0.043, 0.025, -0.1, head, 1, 0.75, 0.6);
+                mk(S(0.011), iris, s * 0.043, 0.025, -0.114, head);
+                mk(S(0.006), dark, s * 0.043, 0.025, -0.122, head);
+                const br = mk(B(0.05, 0.009, 0.012), hair, s * 0.045, 0.058, -0.106, head); br.rotation.z = s * 0.12;
+                mk(S(0.025), skin, s * 0.108, 0, 0, head, 0.4, 1, 0.7);
+            });
+            const nose = mk(new THREE.ConeGeometry(0.016, 0.05, 8), skin, 0, -0.005, -0.108, head); nose.rotation.x = -Math.PI / 2;
+            mk(S(0.016), skin, 0, -0.02, -0.127, head);
+            mk(B(0.05, 0.007, 0.012), lip, 0, -0.056, -0.104, head);
+            mk(B(0.045, 0.01, 0.012), lip, 0, -0.068, -0.104, head);
+            const beam = new THREE.SpotLight(0xfff1d0, 2.2, 14, Math.PI / 6, 0.5, 1.2);
+            beam.position.set(0.15, -0.1, -0.25); const tgt = grp(0.15, -0.1, -6, head); beam.target = tgt; head.add(beam);
+            const arms = [], elbows = [];
+            [-1, 1].forEach(s => {
+                const sh = grp(s * 0.23, 0.52, 0, torso);
+                mk(S(0.055), shirt, 0, 0, 0, sh);
+                mk(C(0.04, 0.035, 0.28), shirt, 0, -0.14, 0, sh);
+                const el = grp(0, -0.28, 0, sh);
+                mk(S(0.035), skin, 0, 0, 0, el);
+                mk(C(0.035, 0.028, 0.26), skin, 0, -0.13, 0, el);
+                const hand = grp(0, -0.26, 0, el);
+                mk(B(0.075, 0.09, 0.03), skin, 0, -0.05, 0, hand);
+                const fing = grp(0, -0.09, 0, hand); fing.rotation.x = s > 0 ? 0.9 : 0.3;
+                for (let i = 0; i < 4; i++) mk(B(0.016, 0.06, 0.016), skin, -0.027 + i * 0.018, -0.03, 0, fing);
+                const th = mk(B(0.018, 0.05, 0.018), skin, 0, -0.05, -0.028, hand); th.rotation.x = 0.4;
+                arms.push(sh); elbows.push(el);
+                if (s > 0) {
+                    const fl = mk(C(0.022, 0.028, 0.17), M(0x22252a, 0.4), 0, -0.06, -0.06, hand); fl.rotation.x = Math.PI / 2;
+                    const lens = mk(S(0.026), new THREE.MeshBasicMaterial({ color: 0xfff1b8 }), 0, -0.06, -0.15, hand); lens.name = 'lens';
+                }
+            });
+            const legs = [], knees = [];
+            [-1, 1].forEach(s => {
+                const hp = grp(s * 0.095, 0.92, 0, rig);
+                mk(C(0.075, 0.06, 0.44), pants, 0, -0.22, 0, hp);
+                const kn = grp(0, -0.44, 0, hp);
+                mk(S(0.06), pants, 0, 0, 0, kn);
+                mk(C(0.058, 0.045, 0.42), pants, 0, -0.21, 0, kn);
+                const an = grp(0, -0.42, 0, kn);
+                mk(B(0.09, 0.07, 0.25), shoe, 0, -0.03, -0.05, an);
+                legs.push(hp); knees.push(kn);
+            });
+            const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+            const c = cv.getContext('2d'); c.font = 'bold 34px Inter, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fbbf24'; c.shadowColor = '#000'; c.shadowBlur = 6; c.fillText(name, 128, 42);
+            const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false, fog: false }));
+            tag.scale.set(1.2, 0.3, 1); tag.position.y = 2.0; tag.renderOrder = 998; g.add(tag);
+            g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+            scene.add(g);
+            const r = { id, g, rig, torso, head, beam, arms, elbows, legs, knees, lens: g.getObjectByName('lens'), tx: new THREE.Vector3(), tyaw: 0, pt: 0, fl: true, init: false, phase: 0, amp: 0 };
+            net.remotes.set(id, r);
+            showFeedback(name + ' oyuna katıldı', 'text-sky-300 border-sky-700');
+            return r;
+        }
+        function removeRemote(id) {
+            const r = net.remotes.get(id);
+            if (!r) return;
+            scene.remove(r.g); net.remotes.delete(id);
+            showFeedback('Bir oyuncu ayrıldı', 'text-zinc-300 border-zinc-700');
+        }
+        function netHandle(m) {
+            if (m.t === 'p') {
+                const r = net.remotes.get(m.u) || makeRemote(m.u, m.n || 'Oyuncu');
+                r.tx.set(m.x, m.y, m.z); r.tyaw = m.yaw; r.pt = m.pt || 0; r.fl = m.fl;
+            } else if (m.t === 's') applyRemoteState(m, false);
+            else if (m.t === 'snap') m.list.forEach(s => applyRemoteState(s, true));
+            else if (m.t === 'left') removeRemote(m.id);
+            else if (m.t === 'sc') { showFeedback('Uzaktan bir çığlık duydun...', 'text-red-400 border-red-800'); audio.playSpookySting(); }
+        }
+        function netAttach(conn) {
+            conn.on('open', () => {
+                net.conns.set(conn.peer, conn); net.connected = true;
+                if (net.host) {
+                    conn.send({ t: 'snap', list: netObjs.filter(o => o.isOpen || o.collected || o.installed || (o.requiredKey && o.isUnlocked)).map(objState) });
+                    mpStatus('Oyuncu bağlandı! (' + net.conns.size + ' kişi) Başlamak için OYUNA BAŞLA.');
+                } else mpStatus('Bağlandı! OYUNA BAŞLA\'ya bas.');
+            });
+            conn.on('data', m => { netHandle(m); if (net.host) netSend(m, conn.peer); });
+            conn.on('close', () => {
+                net.conns.delete(conn.peer);
+                if (net.host) { removeRemote(conn.peer); netSend({ t: 'left', id: conn.peer }); if (!net.conns.size) net.connected = false; }
+                else { net.connected = false; for (const id of [...net.remotes.keys()]) removeRemote(id); mpStatus('Host bağlantısı koptu.', true); }
+            });
+        }
+        function mpCleanup() {
+            if (net.peer) { try { net.peer.destroy(); } catch (e) {} }
+            net.conns.clear(); net.connected = false; net.peer = null;
+            for (const id of [...net.remotes.keys()]) removeRemote(id);
+        }
+        function mpHost() {
+            if (typeof Peer === 'undefined') return mpStatus('Çok oyunculu kütüphane yüklenemedi (internet?).', true);
+            mpCleanup(); netIndexObjects();
+            const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+            const peer = new Peer('kkor-' + code);
+            net.peer = peer; net.host = true;
+            peer.on('open', id => { net.myId = id; mpStatus('Oda hazır! KOD: ' + code + ' — arkadaşına ver, o "Katıl"a bassın.'); });
+            peer.on('connection', netAttach);
+            peer.on('error', e => { if (e.type === 'unavailable-id') mpHost(); else mpStatus('Bağlantı hatası: ' + e.type, true); });
+        }
+        function mpJoin() {
+            if (typeof Peer === 'undefined') return mpStatus('Çok oyunculu kütüphane yüklenemedi (internet?).', true);
+            const code = document.getElementById('mp-code').value.trim().toUpperCase();
+            if (code.length < 5) return mpStatus('5 haneli oda kodunu gir.', true);
+            mpCleanup(); netIndexObjects();
+            const peer = new Peer();
+            net.peer = peer; net.host = false;
+            peer.on('open', id => { net.myId = id; netAttach(peer.connect('kkor-' + code, { reliable: true })); mpStatus('Bağlanılıyor...'); });
+            peer.on('error', e => mpStatus(e.type === 'peer-unavailable' ? 'Oda bulunamadı. Kodu kontrol et.' : 'Bağlantı hatası: ' + e.type, true));
+        }
+        function netUpdate(dt) {
+            if (!net.connected) return;
+            net.sendT += dt;
+            if (net.sendT > 0.066 && gameState.isPlaying) {
+                net.sendT = 0;
+                netSend({ t: 'p', n: net.name, x: player.pos.x, y: player.feetY, z: player.pos.z, yaw: player.yaw, pt: player.pitch, fl: gameState.flashlightOn && gameState.battery > 0 });
+            }
+            const now = performance.now() / 1000;
+            for (const r of net.remotes.values()) {
+                if (!r.init) { r.g.position.copy(r.tx); r.g.rotation.y = r.tyaw; r.init = true; }
+                const px = r.g.position.x, pz = r.g.position.z;
+                r.g.position.lerp(r.tx, Math.min(1, dt * 12));
+                let d = r.tyaw - r.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+                r.g.rotation.y += d * Math.min(1, dt * 12);
+                const sp = Math.hypot(r.g.position.x - px, r.g.position.z - pz) / Math.max(dt, 0.001);
+                r.phase += sp * dt * 4.2;
+                r.amp += (Math.min(1, sp / 1.6) - r.amp) * Math.min(1, dt * 10);
+                const ph = r.phase, am = r.amp;
+                for (let i = 0; i < 2; i++) {
+                    const s = ph + i * Math.PI;
+                    r.legs[i].rotation.x = Math.sin(s) * 0.75 * am;
+                    r.knees[i].rotation.x = -(Math.max(0, Math.cos(s)) * 1.1 + 0.05) * am;
+                }
+                r.arms[0].rotation.x = Math.sin(ph + Math.PI) * 0.6 * am;
+                r.elbows[0].rotation.x = 0.15 + 0.35 * am * (0.5 + 0.5 * Math.sin(ph + Math.PI));
+                r.arms[1].rotation.x = 1.25 + Math.sin(ph) * 0.03 * am;
+                r.elbows[1].rotation.x = 0.35;
+                r.rig.position.y = Math.abs(Math.sin(ph)) * 0.03 * am - 0.01;
+                r.torso.rotation.y = Math.sin(ph) * 0.12 * am;
+                r.torso.rotation.x = 0.08 * am;
+                r.torso.scale.y = 1 + Math.sin(now * 2) * 0.01;
+                r.head.rotation.x = Math.max(-1, Math.min(1, r.pt)) - 0.08 * am;
+                r.beam.visible = r.fl;
+                if (r.lens) r.lens.visible = r.fl;
+            }
+        }
+        function toggleFullscreen() {
+            const d = document, e = d.documentElement;
+            if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+            else (e.requestFullscreen || e.webkitRequestFullscreen).call(e);
+        }
+        document.getElementById('hud-fs-btn').addEventListener('click', toggleFullscreen);
+        document.getElementById('menu-fs-btn').addEventListener('click', toggleFullscreen);
+        document.getElementById('mp-host').addEventListener('click', mpHost);
+        document.getElementById('mp-join').addEventListener('click', mpJoin);
+        document.getElementById('mp-code').addEventListener('keydown', e => e.stopPropagation());
 
         const clock = new THREE.Clock();
         function animate() {
@@ -2693,6 +3086,7 @@
             } else if (!gameState.isPlaying) {
                 camera.rotation.y = Math.sin(elapsed * 0.35) * 0.18;
             }
+            netUpdate(dt);
             renderer.render(scene, camera);
         }
 
